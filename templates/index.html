@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Downloader</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 32px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input[type="text"]::placeholder {
+            color: #aaa;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            font-size: 14px;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .examples {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .examples h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .examples ul {
+            list-style: none;
+            font-size: 13px;
+            color: #888;
+        }
+
+        .examples li {
+            margin-bottom: 6px;
+            padding-left: 20px;
+            position: relative;
+        }
+
+        .examples li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: #667eea;
+        }
+
+        .icon {
+            text-align: center;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .stats-counter {
+            text-align: center;
+            margin-top: 30px;
+            color: #888;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        #download-count {
+            font-weight: 700;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">🎥</div>
+        <h1>YouTube Downloader</h1>
+        <p class="subtitle">Скачивайте видео с YouTube быстро и легко</p>
+        
+        <div id="error" class="error"></div>
+
+        <form id="downloadForm">
+            <div class="form-group">
+                <label for="url">Ссылка на YouTube видео</label>
+                <input 
+                    type="text" 
+                    id="url" 
+                    name="url" 
+                    placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                    required
+                    autocomplete="off"
+                >
+            </div>
+            
+            <button type="submit" id="submitBtn">📥 Скачать видео</button>
+        </form>
+
+        <div class="examples">
+            <h3>Поддерживаемые форматы ссылок:</h3>
+            <ul>
+                <li>https://www.youtube.com/watch?v=VIDEO_ID</li>
+                <li>https://www.youtube.com/shorts/VIDEO_ID</li>
+                <li>https://youtu.be/VIDEO_ID</li>
+                <li>https://m.youtube.com/watch?v=VIDEO_ID</li>
+                <li>Или просто VIDEO_ID</li>
+            </ul>
+        </div>
+
+        <div class="stats-counter">
+            Скачано видео: <span id="download-count">...</span>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('downloadForm');
+        const urlInput = document.getElementById('url');
+        const submitBtn = document.getElementById('submitBtn');
+        const errorDiv = document.getElementById('error');
+
+        function showError(message) {
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            errorDiv.classList.remove('show');
+        }
+
+        form.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            hideError();
+
+            const url = urlInput.value.trim();
+            if (!url) {
+                showError('Пожалуйста, введите ссылку на YouTube видео');
+                return;
+            }
+
+            // Disable button and show loading state
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Проверка видео...';
+
+            try {
+                const response = await fetch(`/video-info?url=${encodeURIComponent(url)}`);
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ detail: `Ошибка сервера: ${response.status}` }));
+                    throw new Error(errorData.detail || `Ошибка сервера: ${response.status}`);
+                }
+
+                const info = await response.json();
+
+                if (info.size_limit_exceeded) {
+                    showError(`Ошибка: Файл слишком большой (${info.filesize_gb.toFixed(2)} GB). Максимальный размер: ${info.max_size_gb} GB.`);
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = '📥 Скачать видео';
+                } else {
+                    submitBtn.textContent = '✅ Перенаправление...';
+                    // Redirect to the download page using the ID from the backend
+                    window.location.href = `/download/${info.video_id}`;
+                }
+            } catch (error) {
+                showError(`Не удалось получить информацию о видео: ${error.message}`);
+                submitBtn.disabled = false;
+                submitBtn.textContent = '📥 Скачать видео';
+            }
+        });
+
+        // Clear error when user starts typing
+        urlInput.addEventListener('input', hideError);
+
+        // --- Счетчик загрузок ---
+        const downloadCountSpan = document.getElementById('download-count');
+
+        async function updateDownloadCount() {
+            try {
+                const response = await fetch('/stats');
+                const data = await response.json();
+                downloadCountSpan.textContent = data.downloads || 0;
+            } catch (error) {
+                console.error('Failed to fetch download stats:', error);
+                downloadCountSpan.textContent = 'N/A';
+            }
+        }
+
+        // Обновляем при загрузке страницы
+        document.addEventListener('DOMContentLoaded', updateDownloadCount);
+
+        // Обновляем в реальном времени через BroadcastChannel
+        const channel = new BroadcastChannel('downloader_stats');
+        channel.onmessage = (event) => {
+            if (event.data === 'download_completed') {
+                updateDownloadCount();
+            }
+        };
+    </script>
+</body>
+</html>

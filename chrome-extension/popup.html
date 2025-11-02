@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>YT-DL</title>
+  <style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #333;
+        width: 350px;
+        padding: 20px;
+    }
+    .container {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    h1 {
+        color: #333;
+        margin-bottom: 5px;
+        font-size: 24px;
+        text-align: center;
+    }
+    .subtitle {
+        color: #666;
+        text-align: center;
+        margin-bottom: 20px;
+        font-size: 12px;
+    }
+    input[type="text"] {
+        width: 100%;
+        padding: 12px 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        outline: none;
+        margin-bottom: 15px;
+    }
+    input[type="text"]:focus {
+        border-color: #667eea;
+    }
+    button {
+        width: 100%;
+        padding: 12px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s ease;
+    }
+    button:hover {
+        transform: translateY(-2px);
+    }
+    button:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+    }
+    #status {
+        font-size: 12px;
+        text-align: center;
+        margin-top: 15px;
+        color: #555;
+        min-height: 14px;
+    }
+    #progress-container {
+        width: 100%;
+        background-color: #e0e0e0;
+        border-radius: 5px;
+        margin-top: 10px;
+        overflow: hidden;
+    }
+    #progress-bar {
+        width: 0%;
+        height: 18px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 5px;
+        text-align: center;
+        color: white;
+        font-size: 10px;
+        line-height: 18px;
+        transition: width 0.3s ease;
+    }
+    #stats {
+        text-align: center;
+        margin-top: 20px;
+        padding-top: 15px;
+        border-top: 1px solid #e0e0e0;
+        color: #888;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    #stats #download-count {
+        font-weight: 700;
+        color: #667eea;
+    }
+    a { color: #667eea; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>YT-DL</h1>
+    <p class="subtitle">YouTube Downloader Extension</p>
+    <input type="text" id="urlInput" placeholder="https://youtube.com/watch?v=...">
+    <button id="downloadBtn">Download</button>
+    <div id="progress-container" style="display: none;">
+      <div id="progress-bar">0%</div>
+    </div>
+    <p id="status"></p>
+    <div id="stats">Downloads: <span id="download-count">...</span></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

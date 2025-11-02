@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Скачивание видео - YouTube Downloader</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 40px;
+            background: #f0f0f0;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+        }
+
+        #status {
+            text-align: center;
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 20px;
+            min-height: 28px;
+            font-weight: 500;
+        }
+
+        #status small {
+            display: block;
+            margin-top: 10px;
+            font-size: 13px;
+            color: #888;
+            line-height: 1.6;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        button, .download-btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        #cancel-btn {
+            background: #f44336;
+            color: white;
+        }
+
+        #cancel-btn:hover:not(:disabled) {
+            background: #d32f2f;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(244, 67, 54, 0.3);
+        }
+
+        #cancel-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .icon {
+            text-align: center;
+            font-size: 64px;
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-bar.indeterminate {
+            position: relative;
+        }
+
+        .progress-bar.indeterminate .progress-fill {
+            position: absolute;
+            width: 25%;
+            animation: floating-progress 1.5s infinite ease-in-out;
+        }
+
+        @keyframes floating-progress {
+            0% {
+                left: 0%;
+            }
+            50% {
+                left: 75%;
+            }
+            100% {
+                left: 0%;
+            }
+        }
+
+        .status-downloading { color: #667eea; }
+        .status-completed { color: #4CAF50; }
+        .status-error { color: #f44336; }
+        .status-cancelled { color: #ff9800; }
+
+        .home-link {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .home-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .home-link a:hover {
+            text-decoration: underline;
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon" id="icon">📡</div>
+        <h1>Скачивание видео <span class="badge">STREAMING</span></h1>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="fill"></div>
+        </div>
+        
+        <div id="status">Подготовка к скачиванию...</div>
+
+        <div class="button-group">
+            <button id="cancel-btn" onclick="cancelDownload()" style="flex-grow: 1;">❌ Отмена</button>
+            <button id="download-btn" class="download-btn" style="display: none;">📥 Начать скачивание</button>
+        </div>
+
+        <div class="home-link">
+            <a href="/">← Скачать другое видео</a>
+        </div>
+    </div>
+
+    <script>
+        const videoId = "{{ video_id }}";
+        let isDownloading = false;
+        let controller = null;
+
+        const fillElement = document.getElementById('fill');
+        const statusElement = document.getElementById('status');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const downloadBtn = document.getElementById('download-btn');
+        const iconElement = document.getElementById('icon');
+
+        async function startDownload() {
+            if (isDownloading) return;
+            
+            isDownloading = true;
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = '⏳ Скачивание...';
+            cancelBtn.disabled = false;
+            
+            statusElement.textContent = 'Начинаем скачивание...';
+            statusElement.className = 'status-downloading';
+            iconElement.textContent = '⬇️';
+
+            controller = new AbortController();
+            
+            try {
+                const response = await fetch(`/stream/${videoId}`, {
+                    signal: controller.signal
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                // Получаем размер файла если доступен
+                const contentLength = response.headers.get('Content-Length');
+                const totalBytes = contentLength ? parseInt(contentLength) : null;
+
+                // Читаем stream chunks
+                const reader = response.body.getReader();
+                const chunks = [];
+                let receivedBytes = 0;
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    
+                    if (done) break;
+                    
+                    chunks.push(value);
+                    receivedBytes += value.length;
+
+                    // Обновляем прогресс
+                    statusElement.textContent = `Загружено: ${formatBytes(receivedBytes)}`;
+                    // Всегда используем неопределенный прогресс-бар, т.к. totalBytes неизвестен
+                    if (!fillElement.parentElement.classList.contains('indeterminate')) {
+                        fillElement.parentElement.classList.add('indeterminate');
+                    }                }
+
+                // Собираем все chunks в один Blob
+                const blob = new Blob(chunks, { type: 'video/mp4' });
+                
+                // Создаем ссылку для скачивания
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${videoId}.mp4`;
+                document.body.appendChild(a);
+                a.click();
+                
+                // Очистка
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                // Успех!
+                if (fillElement.parentElement.classList.contains('indeterminate')) {
+                    fillElement.parentElement.classList.remove('indeterminate');
+                }
+                fillElement.style.width = '100%';
+                fillElement.textContent = ''; // Убираем текст
+                statusElement.textContent = '✅ Скачивание завершено!';
+                statusElement.className = 'status-completed';
+                iconElement.textContent = '✅';
+                cancelBtn.style.display = 'none';
+                downloadBtn.style.display = 'none';
+
+                // Увеличиваем счетчик
+                try {
+                    fetch('/stats/increment-download', { method: 'POST' });
+                    const channel = new BroadcastChannel('downloader_stats');
+                    channel.postMessage('download_completed');
+                    channel.close();
+                } catch (e) {
+                    console.error('Failed to increment stats:', e);
+                }
+
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    statusElement.textContent = '🚫 Скачивание отменено';
+                    statusElement.className = 'status-cancelled';
+                    iconElement.textContent = '🚫';
+                } else {
+                    console.error('Download error:', error);
+                    statusElement.innerHTML = `❌ Ошибка при скачивании<br><small>${error.message}</small>`;
+                    statusElement.className = 'status-error';
+                    iconElement.textContent = '❌';
+                }
+                cancelBtn.style.display = 'none';
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = '🔄 Попробовать снова';
+            } finally {
+                isDownloading = false;
+            }
+        }
+
+        function cancelDownload() {
+            if (controller) {
+                controller.abort();
+                cancelBtn.disabled = true;
+                statusElement.textContent = 'Отмена скачивания...';
+                iconElement.textContent = '⏸️';
+            }
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Запускаем загрузку автоматически при загрузке страницы
+        window.addEventListener('DOMContentLoaded', startDownload);
+    </script>
+</body>
+</html>
